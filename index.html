@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="個人記帳" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#0e7c66" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7c66'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E%E5%B8%B3%3C/text%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7c66'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E%E5%B8%B3%3C/text%3E%3C/svg%3E" />
+<title>個人記帳</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f2f5f3;
+    --surface: #ffffff;
+    --surface-2: #e9efec;
+    --ink: #17211d;
+    --muted: #5c6b64;
+    --line: #dce4df;
+    --accent: #0e7c66;
+    --accent-ink: #ffffff;
+    --income: #0e7c66;
+    --expense: #bf3b2e;
+    --warn-bg: #fdf3e3;
+    --warn-ink: #7a5410;
+    --shadow: 0 10px 30px rgba(23, 33, 29, .14);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101613;
+      --surface: #1a211d;
+      --surface-2: #232c27;
+      --ink: #e8efeb;
+      --muted: #9db0a6;
+      --line: #2a352f;
+      --accent: #159a7d;
+      --accent-ink: #ffffff;
+      --income: #3ecfa8;
+      --expense: #f0836b;
+      --warn-bg: #33290f;
+      --warn-ink: #f0cd8a;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 17px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    line-height: 1.5;
+    padding-bottom: calc(104px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 16px 16px 8px; }
+
+  /* Month navigation */
+  .month-nav { display: flex; align-items: center; gap: 8px; margin: 4px 0 14px; }
+  .month-nav .nav-btn {
+    width: 44px; height: 44px; flex: 0 0 44px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); font-size: 1.3rem; line-height: 1;
+  }
+  .month-label { flex: 1; text-align: center; font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; }
+  .today-btn {
+    min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); font-weight: 600;
+  }
+
+  .banner {
+    background: var(--warn-bg); color: var(--warn-ink);
+    border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px;
+    font-size: .95rem;
+  }
+  .banner[hidden] { display: none; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+
+  /* Summary */
+  .summary { text-align: center; padding: 22px 18px 18px; }
+  .summary .balance-label { color: var(--muted); font-size: .95rem; }
+  .summary .balance {
+    font-size: 2.5rem; font-weight: 800; line-height: 1.15;
+    font-variant-numeric: tabular-nums; margin: 2px 0 4px;
+    word-break: break-all;
+  }
+  .summary .count { color: var(--muted); font-size: .9rem; margin-bottom: 16px; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .summary-cell { background: var(--surface-2); border-radius: 12px; padding: 12px 8px; }
+  .summary-cell .cell-label { color: var(--muted); font-size: .9rem; }
+  .summary-cell .cell-value { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .pos { color: var(--income); }
+  .neg { color: var(--expense); }
+
+  /* Segmented control */
+  .segmented {
+    display: flex; background: var(--surface-2);
+    border-radius: 12px; padding: 4px; gap: 4px;
+  }
+  .segmented button {
+    flex: 1; min-height: 42px; border: 0; border-radius: 9px;
+    background: transparent; font-weight: 600; color: var(--muted);
+    padding: 6px 4px;
+  }
+  .segmented button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .segmented button.active.type-expense { color: var(--expense); }
+  .segmented button.active.type-income { color: var(--income); }
+
+  /* Charts */
+  .charts { display: grid; grid-template-columns: 1fr; gap: 0; }
+  @media (min-width: 760px) {
+    .charts { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .charts .card { margin-bottom: 14px; }
+  }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .chart-head h2 { margin: 0; }
+  .chart-head .segmented { flex: 0 0 auto; }
+  .chart-head .segmented button { flex: 0 0 auto; padding: 6px 14px; min-height: 38px; }
+  .donut-flex { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .donut-box { flex: 0 0 168px; width: 168px; margin: 0 auto; }
+  .donut-box svg { width: 100%; height: auto; display: block; }
+  .legend { flex: 1 1 200px; min-width: 190px; list-style: none; margin: 0; padding: 0; }
+  .legend li {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .legend li:last-child { border-bottom: 0; }
+  .legend .dot { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 12px; }
+  .legend .name { flex: 1; }
+  .legend .pct { color: var(--muted); font-size: .9rem; min-width: 52px; text-align: right; }
+  .chart-empty { color: var(--muted); text-align: center; padding: 34px 8px; }
+  .bars-box svg { width: 100%; height: auto; display: block; }
+  .bars-legend { display: flex; gap: 18px; justify-content: center; color: var(--muted); font-size: .92rem; margin-top: 6px; }
+  .bars-legend .dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+
+  /* List */
+  .list-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .list-tools .segmented { flex: 1 1 240px; }
+  .search {
+    flex: 1 1 180px; min-height: 50px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); padding: 10px 14px;
+  }
+  .csv-btn {
+    min-height: 50px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); font-weight: 600;
+  }
+  .day-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 14px 4px 6px; color: var(--muted); font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-head:first-child { padding-top: 2px; }
+  .entry {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    text-align: left; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 8px; min-height: 60px;
+  }
+  .entry .dot { width: 14px; height: 14px; border-radius: 5px; flex: 0 0 14px; }
+  .entry .main { flex: 1; min-width: 0; }
+  .entry .cat { font-weight: 700; }
+  .entry .sub { color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .amt { font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .list-empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  .list-empty button {
+    margin-top: 12px; min-height: 48px; padding: 0 22px;
+    border: 0; border-radius: 12px; background: var(--accent);
+    color: var(--accent-ink); font-weight: 700;
+  }
+
+  /* Backup / settings */
+  details.card { padding: 0; overflow: hidden; }
+  details.card summary {
+    padding: 16px 18px; font-weight: 700; cursor: pointer;
+    min-height: 52px; list-style: none;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after { content: "▸"; float: right; color: var(--muted); }
+  details.card[open] summary::after { content: "▾"; }
+  .details-body { padding: 0 18px 18px; }
+  .details-body p { color: var(--muted); margin: 0 0 12px; font-size: .95rem; }
+  .details-body ol { margin: 0 0 14px; padding-left: 1.4em; color: var(--muted); font-size: .95rem; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .btn {
+    min-height: 48px; padding: 0 18px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface);
+    font-weight: 600;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.danger { color: var(--expense); border-color: var(--expense); }
+
+  /* Bottom add bar */
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    padding: 10px 16px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .bottom-bar .inner { max-width: 520px; margin: 0 auto; }
+  .add-btn {
+    width: 100%; min-height: 58px; border: 0; border-radius: 16px;
+    background: var(--accent); color: var(--accent-ink);
+    font-size: 1.2rem; font-weight: 800; box-shadow: var(--shadow);
+  }
+
+  /* Sheet / modal */
+  .overlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(10, 15, 13, .5);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: var(--surface); width: 100%; max-width: 560px;
+    max-height: 92dvh; overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  @media (min-width: 640px) {
+    .overlay { align-items: center; padding: 20px; }
+    .sheet { border-radius: 20px; }
+  }
+  .sheet h2 { margin: 0 0 12px; font-size: 1.25rem; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-weight: 700; margin-bottom: 6px; }
+  .amount-row { display: flex; align-items: center; gap: 8px; }
+  .amount-row .currency { font-size: 1.4rem; font-weight: 700; color: var(--muted); }
+  .amount-input {
+    flex: 1; min-width: 0; min-height: 56px;
+    font-size: 1.75rem; font-weight: 800; text-align: right;
+    font-variant-numeric: tabular-nums;
+    border: 2px solid var(--line); border-radius: 14px;
+    background: var(--bg); padding: 8px 14px;
+  }
+  .amount-input:focus { outline: none; border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-height: 44px; padding: 6px 15px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--surface);
+    font-weight: 600;
+  }
+  .chip.selected { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .text-input, .date-input, .select-input {
+    width: 100%; min-height: 52px;
+    border: 1.5px solid var(--line); border-radius: 12px;
+    background: var(--bg); padding: 10px 14px;
+  }
+  .text-input:focus, .date-input:focus, .select-input:focus { outline: none; border-color: var(--accent); }
+  .custom-cat { margin-top: 10px; }
+  .custom-cat[hidden] { display: none; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid .field { margin-bottom: 12px; min-width: 0; }
+  .form-error { color: var(--expense); font-weight: 700; margin: 0 0 10px; }
+  .form-error:empty { display: none; }
+  .sheet-actions { display: flex; gap: 10px; }
+  .sheet-actions .btn { flex: 1; min-height: 56px; font-size: 1.05rem; }
+  .delete-row { margin-top: 14px; text-align: center; }
+  .delete-btn {
+    min-height: 48px; padding: 0 20px; border: 0; background: transparent;
+    color: var(--expense); font-weight: 700;
+  }
+  .delete-btn.armed { background: var(--expense); color: #fff; border-radius: 12px; }
+  .confirm-msg { color: var(--muted); margin: 0 0 18px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--ink); color: var(--bg);
+    padding: 12px 22px; border-radius: 999px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    z-index: 60; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-reduced-motion: reduce) {
+    .toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="month-nav" aria-label="月份切換">
+    <button type="button" class="nav-btn" id="prevMonth" aria-label="上個月">‹</button>
+    <div class="month-label" id="monthLabel" data-dynamic></div>
+    <button type="button" class="nav-btn" id="nextMonth" aria-label="下個月">›</button>
+    <button type="button" class="today-btn" id="goToday">本月</button>
+  </nav>
+
+  <div class="banner" id="storageBanner" hidden>
+    目前這個開啟方式無法保存資料。請先到下方「備份與設定」下載 HTML 檔，用 Safari 開啟後再記帳，資料才會存在手機裡。
+  </div>
+
+  <section class="card summary" aria-label="本月摘要">
+    <div class="balance-label">本月結餘</div>
+    <div class="balance" id="balance" data-dynamic></div>
+    <div class="count" id="entryCount" data-dynamic></div>
+    <div class="summary-grid">
+      <div class="summary-cell">
+        <div class="cell-label">收入</div>
+        <div class="cell-value pos" id="incomeTotal" data-dynamic></div>
+      </div>
+      <div class="summary-cell">
+        <div class="cell-label">支出</div>
+        <div class="cell-value neg" id="expenseTotal" data-dynamic></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="charts">
+    <section class="card" aria-label="分類圖">
+      <div class="chart-head">
+        <h2>分類佔比</h2>
+        <div class="segmented" role="group" aria-label="圖表類型">
+          <button type="button" id="chartExpense" class="active type-expense">支出</button>
+          <button type="button" id="chartIncome" class="type-income">收入</button>
+        </div>
+      </div>
+      <div id="donutArea" data-dynamic></div>
+    </section>
+
+    <section class="card" aria-label="近六個月收支">
+      <div class="chart-head"><h2>近六個月收支</h2></div>
+      <div class="bars-box" id="barsArea" data-dynamic></div>
+      <div class="bars-legend">
+        <span><span class="dot" style="background:var(--income)"></span>收入</span>
+        <span><span class="dot" style="background:var(--expense)"></span>支出</span>
+      </div>
+    </section>
+  </div>
+
+  <section aria-label="明細">
+    <div class="list-tools">
+      <div class="segmented" role="group" aria-label="篩選">
+        <button type="button" data-filter="all" class="active">全部</button>
+        <button type="button" data-filter="expense" class="type-expense">支出</button>
+        <button type="button" data-filter="income" class="type-income">收入</button>
+      </div>
+      <input class="search" id="searchInput" type="search" placeholder="搜尋分類、備註…" aria-label="搜尋" />
+      <button type="button" class="csv-btn" id="exportCsv">匯出 CSV</button>
+    </div>
+    <div id="listArea" data-dynamic></div>
+  </section>
+
+  <details class="card" id="settingsCard">
+    <summary>備份與設定</summary>
+    <div class="details-body">
+      <p>帳本資料存在這支手機的瀏覽器裡。換手機、清除瀏覽器資料之前，請先匯出備份，之後再匯入還原。</p>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="downloadHtml">下載 HTML 檔</button>
+        <button type="button" class="btn" id="exportBackup">匯出備份</button>
+        <button type="button" class="btn" id="importBackupBtn">匯入備份</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden />
+      </div>
+      <p style="margin-top:16px"><strong style="color:var(--ink)">存到 iPhone 主畫面</strong></p>
+      <ol>
+        <li>按上面的「下載 HTML 檔」，把檔案存到手機。</li>
+        <li>用 Safari 開啟這個檔案。</li>
+        <li>按 Safari 的分享按鈕，選「加入主畫面」。</li>
+        <li>之後點主畫面圖示就能記帳，不用網路。</li>
+      </ol>
+      <div class="btn-row">
+        <button type="button" class="btn danger" id="clearAll">清除全部資料</button>
+      </div>
+    </div>
+  </details>
+</main>
+
+<div class="bottom-bar">
+  <div class="inner">
+    <button type="button" class="add-btn" id="addBtn">＋ 記一筆</button>
+  </div>
+</div>
+
+<!-- Entry form sheet -->
+<div class="overlay" id="formOverlay" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <div class="sheet">
+    <h2 id="formTitle">記一筆</h2>
+    <div class="field">
+      <div class="segmented" role="group" aria-label="收入或支出">
+        <button type="button" id="formExpense" class="active type-expense">支出</button>
+        <button type="button" id="formIncome" class="type-income">收入</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="amountInput">金額</label>
+      <div class="amount-row">
+        <span class="currency">NT$</span>
+        <input class="amount-input" id="amountInput" type="text" inputmode="decimal" placeholder="0" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field">
+      <label>分類</label>
+      <div class="chips" id="categoryChips"></div>
+      <div class="custom-cat" id="customCatWrap" hidden>
+        <input class="text-input" id="customCatInput" type="text" placeholder="輸入自訂分類名稱" maxlength="12" />
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="dateInput">日期</label>
+        <input class="date-input" id="dateInput" type="date" />
+      </div>
+      <div class="field">
+        <label for="paymentSelect">付款方式</label>
+        <select class="select-input" id="paymentSelect">
+          <option>現金</option>
+          <option>信用卡</option>
+          <option>銀行轉帳</option>
+          <option>行動支付</option>
+          <option>悠遊卡</option>
+          <option>其他</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="noteInput">備註</label>
+      <input class="text-input" id="noteInput" type="text" placeholder="例：午餐、台電電費" maxlength="60" />
+    </div>
+    <p class="form-error" id="formError" role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="cancelBtn">取消</button>
+      <button type="button" class="btn primary" id="saveBtn">儲存</button>
+    </div>
+    <div class="delete-row" id="deleteRow" hidden>
+      <button type="button" class="delete-btn" id="deleteBtn">刪除這筆</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm dialog -->
+<div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="sheet">
+    <h2 id="confirmTitle">確定嗎？</h2>
+    <p class="confirm-msg" id="confirmMsg"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="confirmCancel">取消</button>
+      <button type="button" class="btn primary" id="confirmOk">確定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" data-dynamic></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'personal-ledger-v1';
+  var EXPENSE_CATEGORIES = ['餐飲', '交通', '購物', '居住', '水電瓦斯', '醫療', '娛樂', '投資', '人情', '其他'];
+  var INCOME_CATEGORIES = ['薪資', '股利', '利息', '租金', '獎金', '其他收入'];
+  var CATEGORY_COLORS = {
+    '餐飲': '#e07a3f', '交通': '#3f7fbf', '購物': '#b0529e', '居住': '#7a5fb0',
+    '水電瓦斯': '#2a9db8', '醫療': '#d64545', '娛樂': '#e0b13f', '投資': '#0e7c66',
+    '人情': '#c25e7a', '其他': '#8a948e',
+    '薪資': '#0e7c66', '股利': '#2a9db8', '利息': '#3f7fbf', '租金': '#7a5fb0',
+    '獎金': '#e0b13f', '其他收入': '#8a948e'
+  };
+  var FALLBACK_COLORS = ['#e07a3f', '#3f7fbf', '#b0529e', '#7a5fb0', '#2a9db8', '#d64545', '#e0b13f', '#0e7c66', '#c25e7a', '#5b8c5a'];
+  var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+  // ---------- storage ----------
+  var storageOk = true;
+  try {
+    localStorage.setItem('__ledger_test__', '1');
+    localStorage.removeItem('__ledger_test__');
+  } catch (e) { storageOk = false; }
+
+  var data = { entries: [], customExpense: [], customIncome: [] };
+  function loadData() {
+    if (!storageOk) return;
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.entries)) {
+        data.entries = parsed.entries.filter(isValidEntry);
+        data.customExpense = Array.isArray(parsed.customExpense) ? parsed.customExpense : [];
+        data.customIncome = Array.isArray(parsed.customIncome) ? parsed.customIncome : [];
+      }
+    } catch (e) { /* corrupted data: start empty rather than crash */ }
+  }
+  function saveData() {
+    if (!storageOk) return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { storageOk = false; showBanner(); }
+  }
+  function isValidEntry(e) {
+    return e && (e.type === 'expense' || e.type === 'income') &&
+      typeof e.amount === 'number' && isFinite(e.amount) && e.amount > 0 &&
+      typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+      typeof e.category === 'string' && e.category.length > 0;
+  }
+  function showBanner() { document.getElementById('storageBanner').hidden = false; }
+
+  // ---------- state ----------
+  var now = new Date();
+  var viewYear = now.getFullYear();
+  var viewMonth = now.getMonth(); // 0-based
+  var filter = 'all';
+  var searchText = '';
+  var chartType = 'expense';
+  var editingId = null;
+  var formType = 'expense';
+  var formCategory = EXPENSE_CATEGORIES[0];
+  var customMode = false;
+  var deleteArmed = false;
+  var confirmCallback = null;
+
+  // ---------- helpers ----------
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtMoney(n) {
+    var rounded = Math.round(n * 100) / 100;
+    var parts = String(Math.abs(rounded)).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (rounded < 0 ? '-' : '') + parts.join('.');
+  }
+  function fmtNT(n) { return 'NT$ ' + fmtMoney(n); }
+  function fmtShort(n) {
+    if (n >= 10000) {
+      var w = Math.round(n / 1000) / 10;
+      return (w % 1 === 0 ? String(w) : w.toFixed(1)) + '萬';
+    }
+    return fmtMoney(Math.round(n));
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function monthKey(y, m) { return y + '-' + pad2(m + 1); }
+  function categoryColor(name) {
+    if (CATEGORY_COLORS[name]) return CATEGORY_COLORS[name];
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return FALLBACK_COLORS[h % FALLBACK_COLORS.length];
+  }
+  function monthEntries(y, m) {
+    var key = monthKey(y, m);
+    return data.entries.filter(function (e) { return e.date.slice(0, 7) === key; });
+  }
+  function totals(list) {
+    var income = 0, expense = 0;
+    list.forEach(function (e) {
+      if (e.type === 'income') income += e.amount; else expense += e.amount;
+    });
+    return { income: income, expense: expense, balance: income - expense };
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function download(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  // ---------- rendering ----------
+  function renderSummary(list) {
+    var t = totals(list);
+    $('monthLabel').textContent = viewYear + ' 年 ' + (viewMonth + 1) + ' 月';
+    var bal = $('balance');
+    bal.textContent = fmtNT(t.balance);
+    bal.className = 'balance ' + (t.balance < 0 ? 'neg' : 'pos');
+    $('entryCount').textContent = list.length ? '共 ' + list.length + ' 筆紀錄' : '這個月還沒有紀錄';
+    $('incomeTotal').textContent = fmtMoney(t.income);
+    $('expenseTotal').textContent = fmtMoney(t.expense);
+  }
+
+  function renderDonut(list) {
+    var area = $('donutArea');
+    var byCat = {};
+    var total = 0;
+    list.forEach(function (e) {
+      if (e.type !== chartType) return;
+      byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+      total += e.amount;
+    });
+    var names = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
+    if (!names.length || total <= 0) {
+      area.innerHTML = '<div class="chart-empty">這個月還沒有' + (chartType === 'expense' ? '支出' : '收入') + '紀錄</div>';
+      return;
+    }
+    var r = 78, c = 2 * Math.PI * r, offset = c * 0.25;
+    var segments = '';
+    var legend = '';
+    names.forEach(function (name) {
+      var frac = byCat[name] / total;
+      var len = frac * c;
+      var gap = names.length > 1 ? 2 : 0;
+      segments += '<circle cx="100" cy="100" r="' + r + '" fill="none" stroke="' + categoryColor(name) +
+        '" stroke-width="30" stroke-dasharray="' + Math.max(len - gap, 0.5).toFixed(2) + ' ' + (c - len + gap).toFixed(2) +
+        '" stroke-dashoffset="' + offset.toFixed(2) + '"><title>' + esc(name) + ' ' + fmtNT(byCat[name]) + '</title></circle>';
+      offset -= len;
+      legend += '<li><span class="dot" style="background:' + categoryColor(name) + '"></span>' +
+        '<span class="name">' + esc(name) + '</span>' +
+        '<span>' + fmtMoney(byCat[name]) + '</span>' +
+        '<span class="pct">' + (frac * 100).toFixed(1) + '%</span></li>';
+    });
+    area.innerHTML =
+      '<div class="donut-flex">' +
+        '<div class="donut-box"><svg viewBox="0 0 200 200" role="img" aria-label="' +
+          (chartType === 'expense' ? '支出' : '收入') + '分類圓環圖，總計 ' + esc(fmtNT(total)) + '">' +
+          segments +
+          '<text x="100" y="94" text-anchor="middle" font-size="15" fill="var(--muted)">' +
+            (chartType === 'expense' ? '總支出' : '總收入') + '</text>' +
+          '<text x="100" y="120" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">' +
+            esc(fmtShort(total)) + '</text>' +
+        '</svg></div>' +
+        '<ul class="legend">' + legend + '</ul>' +
+      '</div>';
+  }
+
+  function renderBars() {
+    var months = [];
+    var max = 0;
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(viewYear, viewMonth - i, 1);
+      var t = totals(monthEntries(d.getFullYear(), d.getMonth()));
+      months.push({ label: (d.getMonth() + 1) + '月', income: t.income, expense: t.expense });
+      max = Math.max(max, t.income, t.expense);
+    }
+    var W = 360, H = 216, base = 182, top = 26;
+    var groupW = W / 6, barW = 20;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="近六個月收入與支出長條圖">';
+    svg += '<line x1="4" y1="' + base + '" x2="' + (W - 4) + '" y2="' + base + '" stroke="var(--line)" stroke-width="1.5"/>';
+    months.forEach(function (m, idx) {
+      var cx = groupW * idx + groupW / 2;
+      [['income', 'var(--income)', cx - barW - 2], ['expense', 'var(--expense)', cx + 2]].forEach(function (pair) {
+        var val = m[pair[0]];
+        var h = max > 0 ? (val / max) * (base - top) : 0;
+        if (val > 0) {
+          svg += '<rect x="' + pair[2] + '" y="' + (base - Math.max(h, 3)) + '" width="' + barW +
+            '" height="' + Math.max(h, 3) + '" rx="4" fill="' + pair[1] + '"><title>' +
+            m.label + (pair[0] === 'income' ? '收入 ' : '支出 ') + esc(fmtNT(val)) + '</title></rect>';
+          svg += '<text x="' + (pair[2] + barW / 2) + '" y="' + (base - Math.max(h, 3) - 5) +
+            '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + esc(fmtShort(val)) + '</text>';
+        }
+      });
+      svg += '<text x="' + cx + '" y="' + (base + 22) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + m.label + '</text>';
+    });
+    svg += '</svg>';
+    $('barsArea').innerHTML = svg;
+  }
+
+  function renderList(list) {
+    var area = $('listArea');
+    var filtered = list.filter(function (e) {
+      if (filter !== 'all' && e.type !== filter) return false;
+      if (searchText) {
+        var hay = (e.category + ' ' + (e.note || '') + ' ' + (e.payment || '')).toLowerCase();
+        if (hay.indexOf(searchText.toLowerCase()) === -1) return false;
+      }
+      return true;
+    });
+    filtered.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+    if (!filtered.length) {
+      var msg = list.length ? '找不到符合的紀錄' : '這個月還沒有紀錄，記下第一筆吧';
+      area.innerHTML = '<div class="list-empty">' + msg +
+        (list.length ? '' : '<br><button type="button" id="emptyAdd">＋ 記一筆</button>') + '</div>';
+      var btn = $('emptyAdd');
+      if (btn) btn.addEventListener('click', function () { openForm(null); });
+      return;
+    }
+    var html = '';
+    var currentDate = null;
+    var dayNet = {};
+    filtered.forEach(function (e) {
+      dayNet[e.date] = (dayNet[e.date] || 0) + (e.type === 'income' ? e.amount : -e.amount);
+    });
+    filtered.forEach(function (e) {
+      if (e.date !== currentDate) {
+        currentDate = e.date;
+        var parts = e.date.split('-');
+        var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+        var net = dayNet[e.date];
+        html += '<div class="day-head"><span>' + (+parts[1]) + ' 月 ' + (+parts[2]) + ' 日（' +
+          WEEKDAYS[d.getDay()] + '）</span><span class="' + (net < 0 ? 'neg' : 'pos') + '">' +
+          (net > 0 ? '+' : '') + fmtMoney(net) + '</span></div>';
+      }
+      var sub = [e.payment, e.note].filter(Boolean).join(' · ');
+      html += '<button type="button" class="entry" data-id="' + esc(e.id) + '">' +
+        '<span class="dot" style="background:' + categoryColor(e.category) + '"></span>' +
+        '<span class="main"><span class="cat">' + esc(e.category) + '</span>' +
+        (sub ? '<br><span class="sub">' + esc(sub) + '</span>' : '') + '</span>' +
+        '<span class="amt ' + (e.type === 'income' ? 'pos' : 'neg') + '">' +
+        (e.type === 'income' ? '+' : '-') + fmtMoney(e.amount) + '</span></button>';
+    });
+    area.innerHTML = html;
+    Array.prototype.forEach.call(area.querySelectorAll('.entry'), function (el) {
+      el.addEventListener('click', function () {
+        var entry = data.entries.filter(function (e) { return e.id === el.getAttribute('data-id'); })[0];
+        if (entry) openForm(entry);
+      });
+    });
+  }
+
+  function renderAll() {
+    var list = monthEntries(viewYear, viewMonth);
+    renderSummary(list);
+    renderDonut(list);
+    renderBars();
+    renderList(list);
+  }
+
+  // ---------- form ----------
+  function categoryList(type) {
+    var base = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+    var custom = type === 'expense' ? data.customExpense : data.customIncome;
+    var list = base.slice();
+    custom.forEach(function (c) { if (list.indexOf(c) === -1) list.push(c); });
+    if (formCategory && list.indexOf(formCategory) === -1 && !customMode) list.push(formCategory);
+    return list;
+  }
+  function renderChips() {
+    var wrap = $('categoryChips');
+    var html = categoryList(formType).map(function (c) {
+      return '<button type="button" class="chip' + (!customMode && c === formCategory ? ' selected' : '') +
+        '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+    html += '<button type="button" class="chip' + (customMode ? ' selected' : '') + '" data-cat="__custom__">＋ 自訂</button>';
+    wrap.innerHTML = html;
+    Array.prototype.forEach.call(wrap.querySelectorAll('.chip'), function (el) {
+      el.addEventListener('click', function () {
+        var cat = el.getAttribute('data-cat');
+        if (cat === '__custom__') {
+          customMode = true;
+          $('customCatWrap').hidden = false;
+          renderChips();
+          $('customCatInput').focus();
+        } else {
+          customMode = false;
+          formCategory = cat;
+          $('customCatWrap').hidden = true;
+          renderChips();
+        }
+      });
+    });
+  }
+  function setFormType(type, keepCategory) {
+    formType = type;
+    $('formExpense').classList.toggle('active', type === 'expense');
+    $('formIncome').classList.toggle('active', type === 'income');
+    if (!keepCategory) {
+      formCategory = type === 'expense' ? EXPENSE_CATEGORIES[0] : INCOME_CATEGORIES[0];
+      customMode = false;
+      $('customCatWrap').hidden = true;
+      $('customCatInput').value = '';
+    }
+    renderChips();
+  }
+  function openForm(entry) {
+    editingId = entry ? entry.id : null;
+    deleteArmed = false;
+    var delBtn = $('deleteBtn');
+    delBtn.textContent = '刪除這筆';
+    delBtn.classList.remove('armed');
+    $('formTitle').textContent = entry ? '修改紀錄' : '記一筆';
+    $('deleteRow').hidden = !entry;
+    $('formError').textContent = '';
+    if (entry) {
+      formCategory = entry.category;
+      customMode = false;
+      $('customCatWrap').hidden = true;
+      setFormType(entry.type, true);
+      $('amountInput').value = String(entry.amount);
+      $('dateInput').value = entry.date;
+      $('paymentSelect').value = entry.payment || '現金';
+      $('noteInput').value = entry.note || '';
+    } else {
+      setFormType(formType, false);
+      $('amountInput').value = '';
+      $('dateInput').value = todayStr();
+      $('paymentSelect').value = '現金';
+      $('noteInput').value = '';
+    }
+    $('formOverlay').classList.add('open');
+    setTimeout(function () { $('amountInput').focus(); }, 60);
+  }
+  function closeForm() { $('formOverlay').classList.remove('open'); }
+
+  function saveEntry() {
+    var amount = parseFloat(String($('amountInput').value).replace(/,/g, ''));
+    var date = $('dateInput').value;
+    var category = customMode ? $('customCatInput').value.trim() : formCategory;
+    if (!isFinite(amount) || amount <= 0) {
+      $('formError').textContent = '請輸入金額（大於 0）';
+      $('amountInput').focus();
+      return;
+    }
+    if (!category) {
+      $('formError').textContent = '請輸入自訂分類名稱';
+      $('customCatInput').focus();
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      $('formError').textContent = '請選擇日期';
+      return;
+    }
+    amount = Math.round(amount * 100) / 100;
+    var fields = {
+      type: formType,
+      amount: amount,
+      category: category,
+      date: date,
+      payment: $('paymentSelect').value,
+      note: $('noteInput').value.trim()
+    };
+    if (customMode) {
+      var customList = formType === 'expense' ? data.customExpense : data.customIncome;
+      if (customList.indexOf(category) === -1) customList.push(category);
+    }
+    if (editingId) {
+      data.entries.forEach(function (e) {
+        if (e.id === editingId) {
+          e.type = fields.type; e.amount = fields.amount; e.category = fields.category;
+          e.date = fields.date; e.payment = fields.payment; e.note = fields.note;
+        }
+      });
+    } else {
+      fields.id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      fields.createdAt = Date.now();
+      data.entries.push(fields);
+    }
+    saveData();
+    var parts = date.split('-');
+    viewYear = +parts[0];
+    viewMonth = +parts[1] - 1;
+    closeForm();
+    renderAll();
+    toast(editingId ? '已更新' : '已儲存');
+  }
+
+  // ---------- confirm dialog ----------
+  function askConfirm(title, msg, okLabel, cb) {
+    $('confirmTitle').textContent = title;
+    $('confirmMsg').textContent = msg;
+    $('confirmOk').textContent = okLabel || '確定';
+    confirmCallback = cb;
+    $('confirmOverlay').classList.add('open');
+  }
+  function closeConfirm() {
+    $('confirmOverlay').classList.remove('open');
+    confirmCallback = null;
+  }
+
+  // ---------- export / import ----------
+  function exportCsv() {
+    var list = monthEntries(viewYear, viewMonth).slice().sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0);
+    });
+    if (!list.length) { toast('這個月沒有紀錄可匯出'); return; }
+    function cell(s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; }
+    var rows = [['日期', '類型', '分類', '金額', '付款方式', '備註'].join(',')];
+    list.forEach(function (e) {
+      rows.push([e.date, e.type === 'income' ? '收入' : '支出', cell(e.category), e.amount, cell(e.payment || ''), cell(e.note || '')].join(','));
+    });
+    download('個人記帳-' + monthKey(viewYear, viewMonth) + '.csv', '\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+    toast('CSV 已匯出');
+  }
+  function exportBackup() {
+    var payload = {
+      app: '個人記帳', version: 1, exportedAt: new Date().toISOString(),
+      entries: data.entries, customExpense: data.customExpense, customIncome: data.customIncome
+    };
+    download('個人記帳備份-' + todayStr().replace(/-/g, '') + '.json',
+      JSON.stringify(payload, null, 2), 'application/json');
+    toast('備份已匯出');
+  }
+  function importBackup(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result));
+        if (!parsed || !Array.isArray(parsed.entries)) throw new Error('bad format');
+        var entries = parsed.entries.filter(isValidEntry);
+        askConfirm('匯入備份',
+          '備份檔裡有 ' + entries.length + ' 筆紀錄，匯入後會取代目前的全部資料（目前 ' + data.entries.length + ' 筆）。確定要匯入嗎？',
+          '確定匯入',
+          function () {
+            data.entries = entries;
+            data.customExpense = Array.isArray(parsed.customExpense) ? parsed.customExpense : [];
+            data.customIncome = Array.isArray(parsed.customIncome) ? parsed.customIncome : [];
+            saveData();
+            renderAll();
+            toast('備份已匯入');
+          });
+      } catch (e) {
+        toast('這個檔案不是有效的備份檔');
+      }
+    };
+    reader.readAsText(file);
+  }
+  function downloadHtml() {
+    var clone = document.documentElement.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll('[data-dynamic]'), function (el) { el.innerHTML = ''; });
+    Array.prototype.forEach.call(clone.querySelectorAll('.overlay.open'), function (el) { el.classList.remove('open'); });
+    var banner = clone.querySelector('#storageBanner');
+    if (banner) banner.setAttribute('hidden', '');
+    var details = clone.querySelector('#settingsCard');
+    if (details) details.removeAttribute('open');
+    var toastEl = clone.querySelector('#toast');
+    if (toastEl) toastEl.classList.remove('show');
+    download('個人記帳.html', '<!doctype html>\n' + clone.outerHTML, 'text/html;charset=utf-8');
+    toast('HTML 檔已下載');
+  }
+
+  // ---------- events ----------
+  $('prevMonth').addEventListener('click', function () {
+    viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderAll();
+  });
+  $('nextMonth').addEventListener('click', function () {
+    viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderAll();
+  });
+  $('goToday').addEventListener('click', function () {
+    var d = new Date(); viewYear = d.getFullYear(); viewMonth = d.getMonth(); renderAll();
+  });
+  $('chartExpense').addEventListener('click', function () {
+    chartType = 'expense';
+    $('chartExpense').classList.add('active');
+    $('chartIncome').classList.remove('active');
+    renderDonut(monthEntries(viewYear, viewMonth));
+  });
+  $('chartIncome').addEventListener('click', function () {
+    chartType = 'income';
+    $('chartIncome').classList.add('active');
+    $('chartExpense').classList.remove('active');
+    renderDonut(monthEntries(viewYear, viewMonth));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (btn) {
+    btn.addEventListener('click', function () {
+      filter = btn.getAttribute('data-filter');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderList(monthEntries(viewYear, viewMonth));
+    });
+  });
+  $('searchInput').addEventListener('input', function () {
+    searchText = this.value.trim();
+    renderList(monthEntries(viewYear, viewMonth));
+  });
+  $('addBtn').addEventListener('click', function () { openForm(null); });
+  $('formExpense').addEventListener('click', function () { setFormType('expense', false); });
+  $('formIncome').addEventListener('click', function () { setFormType('income', false); });
+  $('cancelBtn').addEventListener('click', closeForm);
+  $('saveBtn').addEventListener('click', saveEntry);
+  $('amountInput').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); saveEntry(); }
+  });
+  $('deleteBtn').addEventListener('click', function () {
+    if (!deleteArmed) {
+      deleteArmed = true;
+      this.textContent = '確定刪除？再按一次';
+      this.classList.add('armed');
+      return;
+    }
+    data.entries = data.entries.filter(function (e) { return e.id !== editingId; });
+    saveData();
+    closeForm();
+    renderAll();
+    toast('已刪除');
+  });
+  $('formOverlay').addEventListener('click', function (ev) {
+    if (ev.target === this) closeForm();
+  });
+  $('confirmCancel').addEventListener('click', closeConfirm);
+  $('confirmOk').addEventListener('click', function () {
+    var cb = confirmCallback;
+    closeConfirm();
+    if (cb) cb();
+  });
+  $('confirmOverlay').addEventListener('click', function (ev) {
+    if (ev.target === this) closeConfirm();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { closeForm(); closeConfirm(); }
+  });
+  $('exportCsv').addEventListener('click', exportCsv);
+  $('exportBackup').addEventListener('click', exportBackup);
+  $('downloadHtml').addEventListener('click', downloadHtml);
+  $('importBackupBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    if (this.files && this.files[0]) importBackup(this.files[0]);
+    this.value = '';
+  });
+  $('clearAll').addEventListener('click', function () {
+    if (!data.entries.length) { toast('目前沒有資料'); return; }
+    askConfirm('清除全部資料',
+      '將刪除全部 ' + data.entries.length + ' 筆紀錄，無法復原。建議先匯出備份。確定要清除嗎？',
+      '確定清除',
+      function () {
+        data = { entries: [], customExpense: [], customIncome: [] };
+        saveData();
+        renderAll();
+        toast('資料已清除');
+      });
+  });
+
+  // ---------- init ----------
+  loadData();
+  if (!storageOk) showBanner();
+  setFormType('expense', false);
+  renderAll();
+})();
+</script>
+</body>
+</html>
